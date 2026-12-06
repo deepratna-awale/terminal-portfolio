@@ -3,7 +3,7 @@ import { latestContribution } from './activity.mjs'
 import { guardrailReason } from './bedrock.mjs'
 import { parseContributions } from './contributions.mjs'
 import { clean, validate } from './guestbook.mjs'
-import { clientIp } from './rateLimit.mjs'
+import { clientIp, createLimiter } from './rateLimit.mjs'
 import { hostName, isPublicIpv4, lookupHost } from './resolve.mjs'
 import { signRequest } from './s3.mjs'
 
@@ -158,5 +158,25 @@ describe('resolve', () => {
     expect(await lookupHost('example.com', async () => ['10.0.0.5', '93.184.215.14'])).toEqual({ host: 'example.com', ip: '93.184.215.14' })
     expect(await lookupHost('internal.example', async () => ['10.0.0.5'])).toBeNull()
     expect(await lookupHost('gone.example', async () => { throw new Error('ENOTFOUND') })).toBeNull()
+  })
+})
+
+describe('rate limits', () => {
+  it('limits each client and the whole site', () => {
+    const check = createLimiter({ perMinute: 2, perDay: 10, globalPerDay: 3 })
+    expect(check('a').ok).toBe(true)
+    expect(check('a').ok).toBe(true)
+    expect(check('a').ok).toBe(false)
+    expect(check('b').ok).toBe(true)
+    expect(check('c').ok).toBe(false)
+  })
+
+  it('keeps a bounded number of clients', () => {
+    const check = createLimiter({ perMinute: 1, perDay: 1, globalPerDay: 1000, maxClients: 2 })
+    expect(check('a').ok).toBe(true)
+    expect(check('b').ok).toBe(true)
+    expect(check('c').ok).toBe(true)
+    expect(check('c').ok).toBe(false)
+    expect(check('a').ok).toBe(true)
   })
 })

@@ -1,17 +1,14 @@
-# Keyless deploys from GitHub Actions. Only the configured repository, running
-# on the deploy branch or in the deploy environment, can assume the role:
-# pull requests (including from forks) get a pull_request subject and are refused.
+# Keyless deploys from GitHub Actions. Only jobs of the configured repository
+# running in the deploy environment can assume the role; other workflows on the
+# deploy branch and pull requests (including from forks) are refused.
 locals {
   github_subject_prefixes = compact([
     var.github_immutable_subject_prefix,
     "repo:${var.github_repository}",
   ])
-  github_subjects = flatten([
-    for prefix in local.github_subject_prefixes : [
-      "${prefix}:ref:refs/heads/${var.github_deploy_branch}",
-      "${prefix}:environment:${var.github_deploy_environment}",
-    ]
-  ])
+  github_subjects = [
+    for prefix in local.github_subject_prefixes : "${prefix}:environment:${var.github_deploy_environment}"
+  ]
 }
 
 resource "aws_iam_openid_connect_provider" "github" {

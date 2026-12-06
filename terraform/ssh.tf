@@ -16,9 +16,10 @@ resource "aws_lightsail_instance" "ssh" {
   bundle_id         = var.ssh_bundle
   ip_address_type   = "dualstack"
   user_data = templatefile("${path.module}/ssh-bootstrap.sh", {
-    repository  = var.github_repository
-    release_tag = var.ssh_release_tag
-    admin_port  = var.ssh_admin_port
+    repository   = var.github_repository
+    release_tag  = var.ssh_release_tag
+    admin_port   = var.ssh_admin_port
+    service_unit = file("${path.module}/../ssh/deploy/portfolio-ssh.service")
   })
 
   lifecycle {
