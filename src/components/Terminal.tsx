@@ -406,9 +406,10 @@ export const Terminal = forwardRef<TerminalHandle, Props>(function Terminal({ th
     if (item.type === 'projects' && item.projects) return <div key={item.id} className="terminal-line rich"><ProjectCards projects={item.projects} detailed={item.detailed} renderLink={renderLink} /></div>
     if (item.type === 'plain') return <pre key={item.id} className="terminal-line plain">{item.text}</pre>
     if (item.type === 'neofetch') return <Neofetch key={item.id} title={item.text} info={item.info ?? []} theme={theme} />
+    // Assistant replies can be steered by the visitor's prompt, so they get no command or clipboard links.
     return (
       <div key={item.id} className={`terminal-line ${item.type}`}>
-        <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={(url) => (/^(cmd|copy):/.test(url) ? url : defaultUrlTransform(url))} components={{ a: renderLink, pre: ({ children }) => <FitPre>{children}</FitPre> }}>{item.text}</ReactMarkdown>
+        <ReactMarkdown remarkPlugins={[remarkGfm]} urlTransform={(url) => (item.type !== 'assistant' && /^(cmd|copy):/.test(url) ? url : defaultUrlTransform(url))} components={{ a: renderLink, pre: ({ children }) => <FitPre>{children}</FitPre> }}>{item.text}</ReactMarkdown>
       </div>
     )
   }

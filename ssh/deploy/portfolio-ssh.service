@@ -1,5 +1,5 @@
-# Installed on the SSH instance by /usr/local/sbin/portfolio-ssh-update
-# (terraform/ssh-bootstrap.sh) from each release build.
+# Installed once by the instance's first-boot script (terraform/ssh-bootstrap.sh),
+# never from a release build. Changing it on a running instance needs the admin sshd.
 [Unit]
 Description=Terminal portfolio over SSH
 After=network-online.target

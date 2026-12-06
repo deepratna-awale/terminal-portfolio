@@ -43,15 +43,9 @@ variable "github_immutable_subject_prefix" {
   default     = null
 }
 
-variable "github_deploy_branch" {
-  type        = string
-  description = "Only workflows running on this branch can assume the deploy role."
-  default     = "main"
-}
-
 variable "github_deploy_environment" {
   type        = string
-  description = "GitHub environment the Deploy job runs in. Restrict it to the deploy branch in the repository settings."
+  description = "GitHub environment the Deploy job runs in; the only subject the deploy role trusts. Restrict it to the main branch in the repository settings."
   default     = "production"
 }
 

@@ -5,7 +5,12 @@ import { commands, resolveAlias, tokenize } from './commands'
 export const sideEffects = new Set(['open', 'resume', 'email', 'matrix', 'crt', 'maximize', 'fullscreen'])
 // Commands that should not become the shareable URL.
 export const unshareable = new Set(['clear', 'exit', 'reboot', 'history', 'share', 'sudo', 'rm', 'hack', 'snake', '2048', 'vim', 'vi', 'nvim', 'guestbook', 'gui', ...sideEffects])
-const hasSideEffects = (input: string) => input.split(/\s*(?:&&|;|\|)\s*/).some((part) => sideEffects.has(tokenize(resolveAlias(part))[0] ?? ''))
+// Writes that act for the visitor (signing or deleting guestbook notes) never run from a link either.
+const writes = new Set(['sign', 'delete', 'rm'])
+const hasSideEffects = (input: string) => input.split(/\s*(?:&&|;|\|)\s*/).some((part) => {
+  const [name = '', sub = ''] = tokenize(resolveAlias(part))
+  return sideEffects.has(name) || (name === 'guestbook' && writes.has(sub))
+})
 export const pipeSplit = (input: string) => input.match(/(?:[^|"']|"[^"]*"|'[^']*')+/g)?.map((part) => part.trim()) ?? []
 
 // /?cmd=projects, or a path such as /projects or /projects/<name>.

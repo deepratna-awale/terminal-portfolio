@@ -10,7 +10,7 @@ const chatMessages = {
   minute: 'slow down a little, try again in a minute',
 }
 
-export function createLimiter({ perMinute, perDay, globalPerDay, messages = chatMessages }) {
+export function createLimiter({ perMinute, perDay, globalPerDay, messages = chatMessages, maxClients = 50_000 }) {
   const clients = new Map()
   let global = { count: 0, resetAt: Date.now() + DAY }
 
@@ -22,12 +22,17 @@ export function createLimiter({ perMinute, perDay, globalPerDay, messages = chat
   return function check(key) {
     const now = Date.now()
     if (global.resetAt < now) global = { count: 0, resetAt: now + DAY }
-    const client = clients.get(key) ?? { minute: [], day: 0, dayResetAt: now + DAY }
+    if (global.count >= globalPerDay) return { ok: false, retryAfter: Math.ceil((global.resetAt - now) / 1000), reason: messages.global }
+    let client = clients.get(key)
+    if (!client) {
+      // Bounded memory when many addresses show up in one day: forget the oldest.
+      if (clients.size >= maxClients) clients.delete(clients.keys().next().value)
+      client = { minute: [], day: 0, dayResetAt: now + DAY }
+      clients.set(key, client)
+    }
     if (client.dayResetAt < now) { client.day = 0; client.dayResetAt = now + DAY }
     client.minute = client.minute.filter((time) => now - time < MINUTE)
-    clients.set(key, client)
 
-    if (global.count >= globalPerDay) return { ok: false, retryAfter: Math.ceil((global.resetAt - now) / 1000), reason: messages.global }
     if (client.day >= perDay) return { ok: false, retryAfter: Math.ceil((client.dayResetAt - now) / 1000), reason: messages.day }
     if (client.minute.length >= perMinute) return { ok: false, retryAfter: Math.ceil((MINUTE - (now - client.minute[0])) / 1000), reason: messages.minute }
 

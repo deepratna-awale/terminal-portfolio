@@ -1,7 +1,9 @@
 #!/bin/bash
 # First boot of the SSH portfolio instance (Lightsail launch script, runs once
-# as root). Terraform template: only the three values below are filled in.
-# After this, every build comes from the GitHub release; see ssh/deploy/.
+# as root). Terraform template: the three values below and the service unit
+# (ssh/deploy/portfolio-ssh.service) are filled in. After this, every build of
+# the app comes from the GitHub release; the unit stays as installed here, so a
+# release can never change what runs as root or which user the service runs as.
 set -euo pipefail
 REPOSITORY="${repository}"
 RELEASE_TAG="${release_tag}"
@@ -42,6 +44,10 @@ fi
 chgrp portfolio-ssh /var/lib/portfolio-ssh/host_ed25519
 chmod 640 /var/lib/portfolio-ssh/host_ed25519
 
+cat > /etc/systemd/system/portfolio-ssh.service <<'UNIT'
+${chomp(service_unit)}
+UNIT
+
 # Updater: installs the newest build from the release, then checks every two minutes.
 cat > /etc/portfolio-ssh-release <<CONF
 REPOSITORY=$REPOSITORY
@@ -63,12 +69,10 @@ curl -fsSL --max-time 300 -o "$WORK/portfolio-ssh.tar.gz" "$BASE/portfolio-ssh.t
 mkdir "$WORK/app"
 tar -xzf "$WORK/portfolio-ssh.tar.gz" -C "$WORK/app" --no-same-owner
 chmod -R u=rwX,go=rX "$WORK/app"
-install -m 644 "$WORK/app/deploy/portfolio-ssh.service" /etc/systemd/system/portfolio-ssh.service
 rm -rf app.previous
 [ -d app ] && mv app app.previous
 mv "$WORK/app" app
 echo "$LATEST" > VERSION
-systemctl daemon-reload
 systemctl enable portfolio-ssh.service
 systemctl restart portfolio-ssh.service
 echo "installed $LATEST"

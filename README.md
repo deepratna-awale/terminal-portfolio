@@ -406,7 +406,8 @@ from `src/shell/`, rendered for a real terminal by `ssh/`:
   firewall unless `ssh_admin_cidrs` is set), creates the `portfolio-ssh` user and
   the host key, and installs an updater timer. The service runs as that user
   with only `CAP_NET_BIND_SERVICE` and systemd sandboxing
-  (`ssh/deploy/portfolio-ssh.service`). The host key lives in
+  (`ssh/deploy/portfolio-ssh.service`, installed once at first boot; release
+  builds only replace the app, never the unit). The host key lives in
   `/var/lib/portfolio-ssh` and survives deploys; it changes only if the instance
   is replaced.
 
