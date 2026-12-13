@@ -115,7 +115,7 @@ export function openExternal(url: string) {
 
 export function formatProject(project: Project, detailed = false): string {
   const meta = [project.language, project.stars ? `★ ${project.stars}` : null].filter(Boolean).join('  ')
-  const links = [project.private ? null : `[github](${project.url})`, project.homepage ? `[live](${project.homepage})` : null, cmd('screenshot', `view screenshots/${project.name}`)].filter(Boolean).join('  ')
+  const links = [project.private ? null : `[github](${project.url})`, project.homepage ? `[${linkLabel(project.homepage)}](${project.homepage})` : null, cmd('screenshot', `view screenshots/${project.name}`)].filter(Boolean).join('  ')
   const bullets = project.bullets.length ? project.bullets : [project.description || 'No description yet.']
   return [`## ${project.title ?? project.name}${meta ? `  *${meta}*` : ''}`, ...bullets.map((bullet) => `- ${bullet}`), detailed && project.pushedAt ? `\nLast pushed ${new Date(project.pushedAt).toDateString()}` : '', `\n${links}`].filter(Boolean).join('\n')
 }

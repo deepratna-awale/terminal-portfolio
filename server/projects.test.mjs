@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { featured } from './about.mjs'
+import { featured, featuredNotes } from './about.mjs'
 
 function repo(name, description) {
   return { name, private: false, description, default_branch: 'main', pushed_at: '2026-10-01T00:00:00Z', html_url: `https://github.com/x/${name}`, stargazers_count: 1 }
@@ -16,6 +16,13 @@ describe('featured projects', () => {
   })
 
   afterAll(() => vi.unstubAllGlobals())
+
+  it('lists projects with a live site before GitHub answers', async () => {
+    const { offlineProjects } = await import('./projects.mjs')
+    const live = featured.filter((name) => featuredNotes.get(name.toLowerCase())?.live)
+    expect(offlineProjects().map((project) => project.name)).toEqual(live)
+    for (const project of offlineProjects()) expect(project.homepage).toMatch(/^https:\/\//)
+  })
 
   it('uses the bullets from ABOUT.md, in order, without calling a model', async () => {
     const { getProjects } = await import('./projects.mjs')

@@ -28,6 +28,16 @@ function bulletsFor(repo) {
   return written?.length ? written : fallbackBullets(repo)
 }
 
+const liveProject = (name, note) => ({ name, title: note.title, description: '', language: note.language, stars: 0, url: note.live, homepage: note.live, image: `/media/projects/${name}.jpg`, pushedAt: '', bullets: note.bullets, private: true })
+
+// The projects that need no GitHub call: those with a live site in ABOUT.md.
+export function offlineProjects() {
+  return cache.projects ?? featured.flatMap((name) => {
+    const note = featuredNotes.get(name.toLowerCase())
+    return note?.live ? [liveProject(name, note)] : []
+  })
+}
+
 async function refresh() {
   const response = await fetch(`https://api.github.com/users/${owner}/repos?per_page=100&sort=pushed`, { headers: githubHeaders(), signal: AbortSignal.timeout(10_000) })
   if (!response.ok) throw new Error(`GitHub returned ${response.status}`)
@@ -41,8 +51,7 @@ async function refresh() {
       const image = `/media/projects/${name}.jpg`
       if (repo) return { name: repo.name, title: note?.title ?? null, description: repo.description ?? '', language: repo.language, stars: repo.stargazers_count, url: repo.html_url, homepage: repo.homepage || note?.live || null, image, pushedAt: repo.pushed_at, bullets: bulletsFor(repo) }
       // A private repository: shown from its ABOUT.md notes, linking to the live site instead of the code.
-      if (note?.live) return { name, title: note.title, description: '', language: note.language, stars: 0, url: note.live, homepage: note.live, image, pushedAt: '', bullets: note.bullets, private: true }
-      return null
+      return note?.live ? liveProject(name, note) : null
     }).filter(Boolean),
   }
   return cache.projects
