@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { Project } from '../api'
-import { profile, sectionList, sections } from '../content'
+import { linkLabel, profile, sectionList, sections } from '../content'
 import { TechIcon } from './TechIcon'
 import './output.css'
 
@@ -186,7 +186,7 @@ export function ProjectCards({ projects, detailed = false, renderLink }: { proje
             {detailed && project.pushedAt && <span className="project-pushed">pushed {new Date(project.pushedAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</span>}
             <span className="project-links">
               {!project.private && renderLink({ href: project.url, children: 'github' })}
-              {project.homepage && renderLink({ href: project.homepage, children: 'live' })}
+              {project.homepage && renderLink({ href: project.homepage, children: linkLabel(project.homepage) })}
               {renderLink({ href: `cmd:${encodeURIComponent(`view screenshots/${project.name}`)}`, children: 'preview' })}
             </span>
           </footer>

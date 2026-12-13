@@ -8,7 +8,7 @@ import { bedrockConfigured, converse, guardrailVerdict } from './bedrock.mjs'
 import { getActivity } from './activity.mjs'
 import { getContributions } from './contributions.mjs'
 import { addEntry, deleteEntry, isDuplicate, listEntries, validate } from './guestbook.mjs'
-import { getProjects } from './projects.mjs'
+import { getProjects, offlineProjects } from './projects.mjs'
 import { systemPrompt } from './prompt.mjs'
 import { lookupHost } from './resolve.mjs'
 import { clientIp, createLimiter } from './rateLimit.mjs'
@@ -185,12 +185,12 @@ async function handleGui(response) {
   const file = join(root, 'gui.html')
   if (!existsSync(file)) return serveStatic('/', response)
   let projects = []
-  try { projects = await Promise.race([getProjects(), new Promise((resolve) => setTimeout(() => resolve([]), 1500))]) } catch { /* render without them */ }
+  try { projects = await Promise.race([getProjects(), new Promise((resolve) => setTimeout(() => resolve(offlineProjects()), 1500))]) } catch { projects = offlineProjects() }
   const link = (href, text, extra = '') => `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"${extra}>${text}</a>`
   const cards = projects.map((project) => {
     const meta = [project.language ? `<span class="pf-lang"><span class="pf-lang-dot"></span>${escapeHtml(project.language)}</span>` : '', project.stars ? `<span>★ ${Number(project.stars)}</span>` : ''].join('')
     const bullets = (project.bullets.length ? project.bullets : [project.description]).filter(Boolean).map((bullet) => `<li>${escapeHtml(bullet)}</li>`).join('')
-    return `<article class="pf-card pf-project">${(project.image ? link(project.url, `<img src="${escapeHtml(project.image)}" alt="" width="1280" height="640" loading="lazy">`, ' class="pf-project-image" tabindex="-1" aria-hidden="true"') : '')}<div class="pf-project-body"><h3>${link(project.url, escapeHtml(project.title ?? project.name))}</h3><p class="pf-project-meta">${meta}</p><ul class="pf-bullets">${bullets}</ul><div class="pf-card-links">${project.private ? '' : link(project.url, 'Code')}${project.homepage && /^https?:\/\//.test(project.homepage) ? link(project.homepage, 'Live') : ''}</div></div></article>`
+    return `<article class="pf-card pf-project">${(project.image ? link(project.url, `<img src="${escapeHtml(project.image)}" alt="" width="1280" height="640" loading="lazy">`, ' class="pf-project-image" tabindex="-1" aria-hidden="true"') : '')}<div class="pf-project-body"><h3>${link(project.url, escapeHtml(project.title ?? project.name))}</h3><p class="pf-project-meta">${meta}</p><ul class="pf-bullets">${bullets}</ul><div class="pf-card-links">${project.private ? '' : link(project.url, 'Code')}${project.homepage && /^https?:\/\//.test(project.homepage) ? link(project.homepage, escapeHtml(project.homepage.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))) : ''}</div></div></article>`
   }).join('')
   const html = readFileSync(file, 'utf8').replace('<!--projects-->', cards || `<p>Projects load from <a href="${escapeHtml(profile.github)}">GitHub</a>.</p>`)
   send(response, 200, html, 'text/html', { 'Cache-Control': 'no-cache' })
@@ -201,7 +201,9 @@ async function handleProjects(response) {
     sendJson(response, 200, await getProjects(), { 'Cache-Control': 'public, max-age=600' })
   } catch (error) {
     console.error(`projects failed: ${error.message}`)
-    send(response, 502, 'GitHub is unreachable right now')
+    const offline = offlineProjects()
+    if (offline.length) sendJson(response, 200, offline, { 'Cache-Control': 'public, max-age=60' })
+    else send(response, 502, 'GitHub is unreachable right now')
   }
 }
 

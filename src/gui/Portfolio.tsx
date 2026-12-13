@@ -113,7 +113,7 @@ function ProjectCard({ project }: { project: Project }) {
         <ul className="pf-bullets">{bullets.slice(0, 3).map((bullet) => <li key={bullet}><Md inline>{bullet}</Md></li>)}</ul>
         <div className="pf-card-links">
           {!project.private && <a href={project.url} {...linkAttrs(project.url)}><GitHubIcon /> Code</a>}
-          {project.homepage && <a href={project.homepage} {...linkAttrs(project.homepage)}><ArrowUpRight size={15} aria-hidden="true" /> Live</a>}
+          {project.homepage && <a href={project.homepage} {...linkAttrs(project.homepage)}><ArrowUpRight size={15} aria-hidden="true" /> {linkLabel(project.homepage)}</a>}
         </div>
       </div>
     </article>
