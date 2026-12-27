@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Runtime dependencies of the SSH server (ssh/dist/main.js). Everything else is bundled.",
   "dependencies": {
-    "ssh2": "^1.17.0"
+    "ssh2": "^2.0.0"
   },
   "devDependencies": {
     "@types/ssh2": "^1.15.5"
